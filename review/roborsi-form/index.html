@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>RoboRSI 成果信息表</title>
+<style>
+body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;max-width:900px;margin:32px auto;padding:0 16px;color:#222;line-height:1.8}
+h1{font-size:22px}
+h2{font-size:18px;margin:28px 0 8px}
+table{border-collapse:collapse;width:100%;margin:12px 0}
+td,th{border:1px solid #999;padding:8px 12px;vertical-align:top;text-align:left}
+.form>tbody>tr>th{width:130px;background:#f3f5f7}
+.todo{background:#fff2a8}
+img{max-width:100%;height:auto}
+.cap{font-size:13px;color:#666;text-align:center;margin-top:4px}
+</style>
+</head>
+<body>
+<h1>RoboRSI：面向真实复杂环境的机器人自进化系统</h1>
+<table class="form">
+<tr><th>成果名称</th><td>RoboRSI：面向真实复杂环境的机器人自进化系统<br>RoboRSI: Stable, Efficient, and Reusable Robot Self-Evolution in Complex Real-World Environments</td></tr>
+<tr><th>负责人 / PI</th><td>卢策吾 <span class="todo">教授（职称待确认）</span>；文川 <span class="todo">（职称待补）</span></td></tr>
+<tr><th>成果阶段</th><td>☑ 论文　☑ demo　☐ 产品　☐ 成果转化　☐ 产业推广</td></tr>
+<tr><th>成果类型</th><td>☐ 芯片　☐ infra　☑ 算法　☐ 模型　☑ 软件系统　☐ 硬件/设备</td></tr>
+<tr><th>知识产权及获奖情况</th><td>
+[1] 论文：Zimo Wen*, Yijin Chen*, Yuxuan Cao*, et al., Chuan Wen†, Cewu Lu†. RoboRSI. arXiv:2610.12424, 2026.（* 共同一作，† 通讯作者）<br>
+[2] 代码：github.com/nssmd/RoboRSI<br>
+<span class="todo">[3] 专利 / 软著 / 获奖：待补，没有则删除此行</span></td></tr>
+<tr><th>合作机构</th><td><span class="todo">上海交通大学、穹彻智能（Noematrix）（署名和顺序待确认）</span></td></tr>
+<tr><th>保密等级</th><td>☑ 公开（论文和项目页已公开）　☐ 保密（不宣传）</td></tr>
+<tr><th>核心亮点</th><td>机器人失败后该改哪里？RoboRSI把失败归因到具体技能，只改出错分支，验证后复用。四项仿真基准成功率均居对比方法首位，领先最强基线2.7–11.0个百分点；真机完成104轮家庭整理技能迭代。</td></tr>
+<tr><th>成果说明</th><td>见下文</td></tr>
+</table>
+
+<h1>机器人做错了，怎样才能越改越好？</h1>
+<p>让机器人收拾房间，它可能没抓稳袋子，也可能走到了垃圾桶前却没有松手。大模型可以根据失败记录改写程序，但真正难的是判断该改哪里：放置失败，原因也许出在更早的观察或导航。改错了地方，还可能弄坏原本能用的功能。</p>
+<p>RoboRSI 要解决的就是这个问题：让每次失败找到对应的技能，让每次修改经过验证，再把学到的能力留给后面的任务。</p>
+<img src="teaser.png" alt="RoboRSI 总览">
+<p class="cap">图 1　RoboRSI 总览：多智能体自进化循环、真机移动操作与仿真实验</p>
+
+<h2>把任务拆成一棵“技能树”</h2>
+<p>RoboRSI 的核心方法叫自顶向下技能精化（Top-Down Skill Refinement，TSR）。它把“整理房间”这样的任务逐层拆开：原子技能完成“把物品放进容器”等小目标，基础技能负责感知和控制，稳定的技能序列则合并为可以直接调用的组合技能。</p>
+<p>每个技能都写明输入、输出和职责。执行失败时，系统沿调用过程找到最早出错的环节，只修改对应分支。新版本通过审查、功能测试和历史回放后，才会进入技能库。</p>
+<img src="tsr.png" alt="真机整理任务中的技能树变化">
+<p class="cap">图 2　104 轮真机开发中的技能树变化：蓝色为新增，橙色为调试或修复，绿色为稳定技能</p>
+
+<h2>四个角色分工协作</h2>
+<p>Manager 拆解任务、管理技能版本并决定是否发布；Planner 制定计划；Engineer 执行计划、补充缺少的技能；Reviewer 根据画面和工具记录诊断失败。人负责给出目标、约束和必要的纠正，这些经验也会保留在对应的技能中。</p>
+<p>分工带来了明显差别：在 RoboTwin 的 50 个任务上，多角色系统在开发过程中解决了 36 个，单智能体解决了 9 个。</p>
+
+<h2>在真实房间里迭代 104 轮</h2>
+<p>团队用一台移动操作机器人开展地面整理实验，共进行 104 轮开发，累计运行 24 小时。机器人需要寻找物品、靠近、抓取，再送到指定容器。</p>
+<p>例如第 25 轮，机器人拿着包装袋停在正确的垃圾桶前，却没有松手。系统查到问题出在放置前的观察动作，于是只修改“放置物品”分支，随后的放置取得成功。</p>
+<p>在一段双场景演示中，机器人先后把 5 件和 4 件指定物品全部放入对应容器。两个场景之间，工作人员重新摆放了物品和容器，技能代码、提示词和策略配置都没有改动，整理过程中也没有人工接管。</p>
+<img src="robot.jpg" alt="真机整理场景">
+<p class="cap">图 3　真机整理场景</p>
+<img src="steps.png" alt="真机整理流程">
+<p class="cap">图 4　整理流程：准备、移动、抓取、放置、完成</p>
+
+<h2>四项仿真基准上的表现</h2>
+<table>
+<tr><th>基准</th><th>RoboRSI</th><th>最强基线（OpenETA）</th><th>提升</th></tr>
+<tr><td>LIBERO</td><td>56.0%</td><td>50.7%</td><td>+5.3 个百分点</td></tr>
+<tr><td>LIBERO-PRO</td><td>49.5%</td><td>38.5%</td><td>+11.0 个百分点</td></tr>
+<tr><td>LIBERO-Plus</td><td>42.1%</td><td>36.4%</td><td>+5.7 个百分点</td></tr>
+<tr><td>RoboTwin</td><td>24.0%</td><td>21.3%</td><td>+2.7 个百分点</td></tr>
+</table>
+<p class="cap">表 1　任务成功率。各方法使用相同的大模型。RoboRSI 在 LIBERO、LIBERO-PRO 和 RoboTwin 上边执行边改进，基线不更新技能；在 LIBERO-Plus 上，RoboRSI 的技能库保持冻结。</p>
+<p>LIBERO-Plus 的结果说明，在 LIBERO 上积累的技能不再更新，也能用于有背景、语言、光照等变化的场景。</p>
+<p>把稳定流程合并为组合技能，还能减少重复推理。在另一组 120 个任务的对照实验中，成功率从 21.5% 升至 29.0%，token 用量、模型调用次数和运行时间的中位数分别下降 29.4%、27.2% 和 17.0%。</p>
+
+<h2>下一步</h2>
+<p>RoboRSI 目前仍处于研究阶段，仿真成功率还有不小的提升空间，真机开发也需要人工重置场景和安全监督。团队接下来将研究如何把仿真中积累的经验迁移到真机，并让不同机器人、不同平台共享技能。</p>
+<p>论文：arxiv.org/abs/2610.12424<br>项目页：lab.noematrix.ai/blog/2-roborsi/<br>代码：github.com/nssmd/RoboRSI</p>
+</body>
+</html>
