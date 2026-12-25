@@ -1,0 +1,338 @@
+{
+ "groups": [
+  {
+   "group": "A 只有预测损失",
+   "seed": 0,
+   "pred_loss": 1.980455355266031e-09,
+   "std": 3.51899943780154e-05,
+   "r2": 0.8108865450397555,
+   "ctrl_var": null,
+   "dist_corr": 0.6104053317351205,
+   "success": 7.0,
+   "random": 1.0,
+   "success_newbg": null
+  },
+  {
+   "group": "A 只有预测损失",
+   "seed": 1,
+   "pred_loss": 2.7324353890634256e-09,
+   "std": 3.503878178889863e-05,
+   "r2": 0.8623247834731299,
+   "ctrl_var": null,
+   "dist_corr": 0.7153437959250665,
+   "success": 11.0,
+   "random": 1.0,
+   "success_newbg": null
+  },
+  {
+   "group": "A 只有预测损失",
+   "seed": 2,
+   "pred_loss": 1.9384962524071625e-09,
+   "std": 4.0230079321190715e-05,
+   "r2": 0.9003888053241935,
+   "ctrl_var": null,
+   "dist_corr": 0.7390531635578856,
+   "success": 40.0,
+   "random": 1.0,
+   "success_newbg": null
+  },
+  {
+   "group": "B +防坍缩",
+   "seed": 0,
+   "pred_loss": 0.007260144222527742,
+   "std": 1.0261073112487793,
+   "r2": 0.9987811566728663,
+   "ctrl_var": null,
+   "dist_corr": 0.5909646208663359,
+   "success": 63.0,
+   "random": 1.0,
+   "success_newbg": null
+  },
+  {
+   "group": "B +防坍缩",
+   "seed": 1,
+   "pred_loss": 0.0053231725469231606,
+   "std": 1.010770320892334,
+   "r2": 0.9978602285594754,
+   "ctrl_var": null,
+   "dist_corr": 0.5809601358014002,
+   "success": 54.0,
+   "random": 1.0,
+   "success_newbg": null
+  },
+  {
+   "group": "B +防坍缩",
+   "seed": 2,
+   "pred_loss": 0.006006596609950066,
+   "std": 1.0151222944259644,
+   "r2": 0.9984201692833182,
+   "ctrl_var": null,
+   "dist_corr": 0.5688622890197123,
+   "success": 50.0,
+   "random": 1.0,
+   "success_newbg": null
+  },
+  {
+   "group": "C +防坍缩, 有干扰背景",
+   "seed": 0,
+   "pred_loss": 0.0023408946581184864,
+   "std": 1.0225038528442383,
+   "r2": 0.12184065834380509,
+   "ctrl_var": 0.8879501819610596,
+   "dist_corr": 0.397361524667305,
+   "success": 48.0,
+   "random": 0.0,
+   "success_newbg": 6.0
+  },
+  {
+   "group": "C +防坍缩, 有干扰背景",
+   "seed": 1,
+   "pred_loss": 0.0038824884686619043,
+   "std": 1.088568925857544,
+   "r2": -0.000279857035172526,
+   "ctrl_var": 0.3375250995159149,
+   "dist_corr": 0.41688815750437425,
+   "success": 46.0,
+   "random": 0.0,
+   "success_newbg": 10.0
+  },
+  {
+   "group": "C +防坍缩, 有干扰背景",
+   "seed": 2,
+   "pred_loss": 0.0019741172436624765,
+   "std": 1.0691945552825928,
+   "r2": -0.0036270317065432156,
+   "ctrl_var": 0.37233421206474304,
+   "dist_corr": 0.40168202661600516,
+   "success": 62.0,
+   "random": 0.0,
+   "success_newbg": 5.0
+  },
+  {
+   "group": "D C+逆动力学",
+   "seed": 0,
+   "pred_loss": 0.0029820448253303766,
+   "std": 1.0421563386917114,
+   "r2": 0.5541807706948852,
+   "ctrl_var": 7.06053352355957,
+   "dist_corr": 0.9922687040382964,
+   "success": 100.0,
+   "random": 0.0,
+   "success_newbg": 15.0
+  },
+  {
+   "group": "D C+逆动力学",
+   "seed": 1,
+   "pred_loss": 0.0032045708503574133,
+   "std": 1.037750005722046,
+   "r2": 0.5367703046864742,
+   "ctrl_var": 6.396764755249023,
+   "dist_corr": 0.9894574053803443,
+   "success": 100.0,
+   "random": 0.0,
+   "success_newbg": 19.0
+  },
+  {
+   "group": "D C+逆动力学",
+   "seed": 2,
+   "pred_loss": 0.004995391704142094,
+   "std": 1.068917989730835,
+   "r2": 0.44522099378567503,
+   "ctrl_var": 6.0513997077941895,
+   "dist_corr": 0.9833381761591999,
+   "success": 100.0,
+   "random": 0.0,
+   "success_newbg": 18.0
+  },
+  {
+   "group": "E B+逆动力学",
+   "seed": 0,
+   "pred_loss": 0.007436414714902639,
+   "std": 1.0212079286575317,
+   "r2": 0.999701818891678,
+   "ctrl_var": null,
+   "dist_corr": 0.5936057592881849,
+   "success": 58.0,
+   "random": 1.0,
+   "success_newbg": null
+  },
+  {
+   "group": "E B+逆动力学",
+   "seed": 1,
+   "pred_loss": 0.006596182473003864,
+   "std": 1.0015543699264526,
+   "r2": 0.9997883466160428,
+   "ctrl_var": null,
+   "dist_corr": 0.5802669536885972,
+   "success": 53.0,
+   "random": 1.0,
+   "success_newbg": null
+  },
+  {
+   "group": "E B+逆动力学",
+   "seed": 2,
+   "pred_loss": 0.007138504181057215,
+   "std": 1.023618459701538,
+   "r2": 0.9996678630655534,
+   "ctrl_var": null,
+   "dist_corr": 0.5816148375173484,
+   "success": 56.0,
+   "random": 1.0,
+   "success_newbg": null
+  }
+ ],
+ "B_by_latent_dim": {
+  "2": [
+   {
+    "group": "B +防坍缩",
+    "seed": 0,
+    "pred_loss": 0.002643234096467495,
+    "std": 1.2206957340240479,
+    "r2": 0.4457874671763049,
+    "ctrl_var": null,
+    "dist_corr": 0.5424057385810105,
+    "success": 20.0,
+    "random": 1.0,
+    "success_newbg": null
+   },
+   {
+    "group": "B +防坍缩",
+    "seed": 1,
+    "pred_loss": 0.0010308194905519485,
+    "std": 1.387030839920044,
+    "r2": 0.898979856887197,
+    "ctrl_var": null,
+    "dist_corr": 0.8876184630175112,
+    "success": 100.0,
+    "random": 1.0,
+    "success_newbg": null
+   },
+   {
+    "group": "B +防坍缩",
+    "seed": 2,
+    "pred_loss": 0.020551836118102074,
+    "std": 1.4536898136138916,
+    "r2": 0.8732768046663926,
+    "ctrl_var": null,
+    "dist_corr": 0.8719693630059414,
+    "success": 96.0,
+    "random": 1.0,
+    "success_newbg": null
+   }
+  ],
+  "4": [
+   {
+    "group": "B +防坍缩",
+    "seed": 0,
+    "pred_loss": 0.0007037885370664299,
+    "std": 1.1428951025009155,
+    "r2": 0.9475619476839364,
+    "ctrl_var": null,
+    "dist_corr": 0.832771978757403,
+    "success": 86.0,
+    "random": 1.0,
+    "success_newbg": null
+   },
+   {
+    "group": "B +防坍缩",
+    "seed": 1,
+    "pred_loss": 0.003931516781449318,
+    "std": 1.240908145904541,
+    "r2": 0.9478056039855014,
+    "ctrl_var": null,
+    "dist_corr": 0.8343879963175578,
+    "success": 82.0,
+    "random": 1.0,
+    "success_newbg": null
+   },
+   {
+    "group": "B +防坍缩",
+    "seed": 2,
+    "pred_loss": 0.0005916186491958797,
+    "std": 1.115878701210022,
+    "r2": 0.9330104674657153,
+    "ctrl_var": null,
+    "dist_corr": 0.8062997667798846,
+    "success": 81.0,
+    "random": 1.0,
+    "success_newbg": null
+   }
+  ],
+  "8": [
+   {
+    "group": "B +防坍缩",
+    "seed": 0,
+    "pred_loss": 0.0016277222894132137,
+    "std": 1.1586805582046509,
+    "r2": 0.9791106465022755,
+    "ctrl_var": null,
+    "dist_corr": 0.7312459932775552,
+    "success": 69.0,
+    "random": 1.0,
+    "success_newbg": null
+   },
+   {
+    "group": "B +防坍缩",
+    "seed": 1,
+    "pred_loss": 0.0008732377900741994,
+    "std": 1.0955159664154053,
+    "r2": 0.9813571823719386,
+    "ctrl_var": null,
+    "dist_corr": 0.7216643283589917,
+    "success": 69.0,
+    "random": 1.0,
+    "success_newbg": null
+   },
+   {
+    "group": "B +防坍缩",
+    "seed": 2,
+    "pred_loss": 0.001678377971984446,
+    "std": 1.151018738746643,
+    "r2": 0.9737884772144899,
+    "ctrl_var": null,
+    "dist_corr": 0.727035851082303,
+    "success": 67.0,
+    "random": 1.0,
+    "success_newbg": null
+   }
+  ],
+  "32": [
+   {
+    "group": "B +防坍缩",
+    "seed": 0,
+    "pred_loss": 0.007260144222527742,
+    "std": 1.0261073112487793,
+    "r2": 0.9987811566728663,
+    "ctrl_var": null,
+    "dist_corr": 0.5909646208663359,
+    "success": 63.0,
+    "random": 1.0,
+    "success_newbg": null
+   },
+   {
+    "group": "B +防坍缩",
+    "seed": 1,
+    "pred_loss": 0.0053231725469231606,
+    "std": 1.010770320892334,
+    "r2": 0.9978602285594754,
+    "ctrl_var": null,
+    "dist_corr": 0.5809601358014002,
+    "success": 54.0,
+    "random": 1.0,
+    "success_newbg": null
+   },
+   {
+    "group": "B +防坍缩",
+    "seed": 2,
+    "pred_loss": 0.006006596609950066,
+    "std": 1.0151222944259644,
+    "r2": 0.9984201692833182,
+    "ctrl_var": null,
+    "dist_corr": 0.5688622890197123,
+    "success": 50.0,
+    "random": 1.0,
+    "success_newbg": null
+   }
+  ]
+ }
+}

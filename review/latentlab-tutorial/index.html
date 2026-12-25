@@ -1,0 +1,168 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>从零看懂 LatentLab 和 JEPA</title>
+<style>
+:root{--bg:#fcfcfb;--ink:#1b1b19;--mute:#62625c;--line:#dfdfd9;--soft:#f1f1ed;--bar:#2a78d6}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1a19;--ink:#f0f0ec;--mute:#aaa9a1;--line:#3a3a37;--soft:#262624;--bar:#3987e5}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.8 system-ui,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+main{max-width:780px;margin:0 auto;padding:48px 20px 100px}h1{font-size:34px;line-height:1.3;margin:0 0 12px}h2{font-size:25px;margin:64px 0 12px;line-height:1.4}h3{font-size:18px;margin:30px 0 6px}
+p{margin:12px 0}.mute,figcaption{color:var(--mute);font-size:15px}a{color:var(--bar)}
+code{font:.88em ui-monospace,Menlo,Consolas,monospace;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:var(--soft);padding:16px;border-radius:8px;overflow-x:auto;line-height:1.6}pre code{background:none;padding:0;overflow-wrap:normal;font-size:14px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px;margin:14px 0}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mute);font-weight:600}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+figure{margin:24px 0}svg{width:100%;height:auto;display:block}svg text{fill:var(--ink);font-size:14px}@media(max-width:600px){svg text{font-size:20px}}svg .m{fill:var(--mute)}.b{fill:var(--bar)}.b:hover{opacity:.8}
+nav{margin:24px 0;font-size:15px}nav li{margin:2px 0}canvas{width:100%;max-width:440px;display:block;border:1px solid var(--line);border-radius:8px;touch-action:none}
+button{font:inherit;font-size:15px;padding:6px 14px;margin:10px 8px 0 0;border:1px solid var(--line);border-radius:6px;background:var(--soft);color:var(--ink);cursor:pointer}
+details{margin:14px 0}summary{cursor:pointer;font-weight:600}
+</style></head><body><main>
+<h1>从零看懂 LatentLab 和 JEPA</h1>
+<p>LatentLab 是一个研究型代码仓库，用来回答两个问题：<b>什么时候该用 JEPA</b>，以及 <b>JEPA 要怎么训练才不出毛病</b>。它不是一个装好就能用的产品。</p>
+<p>这篇教程假设你没做过机器学习研究，只需要大概知道“神经网络是一个可以训练的函数”。文中的小实验都在 CPU 上实际跑过，脚本是 <a href="tiny_jepa.py" download>tiny_jepa.py</a>，原始结果在 <a href="results.json">results.json</a>。</p>
+<p class="mute">对应仓库版本：<a href="https://github.com/WayneJin0918/LatentLab">WayneJin0918/LatentLab</a>，提交 <code>93311c1</code>，2026-12-24。</p>
+<nav><ol><li><a href="#s1">JEPA 在做什么</a></li><li><a href="#s2">模型怎么用“想象”来行动</a></li><li><a href="#s3">第一个坑：坍缩</a></li><li><a href="#s4">第二个坑：被背景带跑</a></li><li><a href="#s5">自己跑一遍</a></li><li><a href="#s6">仓库代码怎么读</a></li><li><a href="#s7">排行榜怎么看</a></li><li><a href="#s8">我读代码时发现的问题</a></li><li><a href="#s9">接下来怎么学</a></li></ol></nav>
+
+<h2 id="s1">1. JEPA 在做什么</h2>
+<p>伸手接球时，你会预测球的落点，但不会在脑中画出球上的每一道纹路。你只预测<b>对行动有用的信息</b>。</p>
+<p>让机器预测未来，也有两种做法：</p>
+<ul><li><b>预测画面：</b>把下一帧的每个像素都画出来。信息完整，但很慢，还要花力气去画树叶、噪点这些无关的东西。</li>
+<li><b>预测摘要：</b>先把画面压缩成一串数字，再预测下一刻的这串数字。这就是 JEPA。</li></ul>
+<p>这串数字叫<b>潜向量</b>（latent），通常写作 <code>z</code>。仓库名 LatentLab 里的 Latent 就是它。JEPA 全称是 Joint-Embedding Predictive Architecture，即“联合嵌入预测架构”。</p>
+<p>它的核心只有两个网络：</p>
+<pre><code>编码器    z  = encoder(当前画面)          画面 → 一串数字
+预测器    z' = predictor(z, 动作)         做了这个动作后，数字会变成什么
+
+训练目标  z' 要接近 encoder(真实的下一帧)</code></pre>
+<p>能回答“如果我这样做，接下来会怎样”的模型，叫<b>世界模型</b>。带动作输入的 JEPA 就是一种世界模型。</p>
+
+<h2 id="s2">2. 模型怎么用“想象”来行动</h2>
+<p>有了预测器，就可以先在脑子里试，再动手。仓库主要用的方法叫 CEM（交叉熵方法），步骤很朴素：</p>
+<ol><li>随机想出一批动作序列。</li><li>用预测器推演每一条，看终点离目标多远。</li><li>留下最好的几条，围着它们再随机想一批。</li><li>重复几轮，然后<b>只执行第一个动作</b>，看到新画面后重新想。</li></ol>
+<p>下面可以亲手试。细线是想象出来的路线，粗线是当前最好的那批。点击画面可以移动目标。</p>
+<figure><canvas id="c" width="440" height="440" aria-label="CEM 规划演示"></canvas><button id="think">再想一轮</button><button id="go">执行第一步</button><button id="rs">重来</button>
+<p id="st" class="mute" aria-live="polite"></p><figcaption>这个演示直接用了真实的运动规则来推演，只为展示规划过程。真正的 JEPA 要用自己学到的预测器，在潜向量里推演。</figcaption></figure>
+<p>这里能看出 JEPA 的优势：一次规划要推演成百上千条路线，每一步都画图就太慢了，只算一串数字则快得多。</p>
+
+<h2 id="s3">3. 第一个坑：坍缩</h2>
+<p>回头看训练目标：“预测的 z 要接近真实的 z”。模型有个偷懒的办法：<b>不管看到什么，都输出同一串数字</b>。这样预测永远正确，误差为零，但什么也没学到。这就是<b>坍缩</b>。</p>
+<p>我做了一个最小的世界：32×32 的图里有一个亮点，动作会推动它，任务是把亮点推到目标位置。只用预测损失训练时，结果是：</p>
+<ul><li>预测误差约 <code>0.000000002</code>，看上去近乎完美；</li><li>不同画面的潜向量几乎一样，标准差只有 <code>0.00004</code>；</li><li>到达目标的比例平均只有 19%。</li></ul>
+<p><b>所以训练 JEPA 时，不能只看损失下降。</b>还要看潜向量的标准差，也就是不同画面之间的差异有多大。</p>
+<h3>怎么防</h3>
+<p>常见办法有两类，仓库里都有：</p>
+<ul><li><b>加规则：</b>要求每一维都有起伏，且各维不要重复。代表是 VICReg；SIGReg 则要求潜向量的分布接近标准正态。</li>
+<li><b>让目标慢慢变：</b>用一个更新很慢的编码器副本来出“标准答案”，叫 EMA 目标编码器。</li></ul>
+<h3>还有一种假健康</h3>
+<p>另一个常用指标是<b>有效秩</b>（eRank），衡量信息分散在多少个方向上。但它只看比例，不看大小：潜向量已经缩到几乎为零时，它仍可能很高。仓库把这叫作 Fake-eRank，并用 <code>CollapseGuard</code> 同时检查两者。README 的消融表里，没加防护的那组有效秩高达 48.8，标准差却只有 0.0002。</p>
+
+<h2 id="s4">4. 第二个坑：被背景带跑</h2>
+<p>防坍缩规则只要求“数字要有起伏”，没说<b>该为什么而起伏</b>。如果画面里有一块花哨的背景，记住背景就足以满足规则。仓库把这叫<b>方差劫持</b>。</p>
+<p>我给小世界加上每局随机的背景。同样的训练方式下，潜向量的变化只有约 1% 来自亮点，其余都来自背景。</p>
+<h3>怎么办：让它猜动作</h3>
+<p>加一个小任务：给出前后两帧，<b>猜中间做了什么动作</b>。背景帮不上忙，想猜对就必须留意自己能控制的东西。这叫<b>逆动力学</b>（IDM）。</p>
+<p>仓库的 HA-CALI 就是在此基础上，再加上预测奖励和价值。原因是有些东西你控制不了却很重要，比如路上的其他车，只靠猜动作会把它们漏掉。</p>
+<h3>实测结果</h3>
+<figure><svg id="g1" viewBox="0 0 740 268" role="img" aria-label="五组实验到达率：A 19%，B 56%，C 52%，D 100%，E 56%"></svg><figcaption>到达目标的比例。每组 3 个种子，每个种子 100 局。乱走的到达率约为 1%。</figcaption></figure>
+<div class="scroll"><table><tr><th>组</th><th class="n">标准差</th><th class="n">距离一致性</th><th class="n">来自亮点的变化</th><th class="n">到达率</th><th class="n">目标图换背景后</th></tr>
+<tr><td>A 只有预测损失</td><td class="n">0.00004</td><td class="n">0.69</td><td class="n">–</td><td class="n">19%</td><td class="n">–</td></tr>
+<tr><td>B 加防坍缩</td><td class="n">1.02</td><td class="n">0.58</td><td class="n">–</td><td class="n">56%</td><td class="n">–</td></tr>
+<tr><td>C 同 B，有背景</td><td class="n">1.06</td><td class="n">0.40</td><td class="n">0.5%</td><td class="n">52%</td><td class="n">7%</td></tr>
+<tr><td>D 同 C，加猜动作</td><td class="n">1.05</td><td class="n">0.99</td><td class="n">6.5%</td><td class="n">100%</td><td class="n">17%</td></tr>
+<tr><td>E 同 B，加猜动作</td><td class="n">1.02</td><td class="n">0.59</td><td class="n">–</td><td class="n">56%</td><td class="n">–</td></tr></table></div>
+<p class="mute">“距离一致性”是潜空间距离与真实距离的相关系数，1 最好。最后一列是更难的测试：目标图的背景和当前画面不同。</p>
+<p>有三点值得细看：</p>
+<ol><li><b>C 的到达率没比 B 低多少，但它很脆弱。</b>起点和目标的背景相同时，背景在比较中正好抵消；目标图一换背景，到达率就掉到 7%。只看一个成功率会漏掉这个问题。</li>
+<li><b>猜动作有帮助，但没有根治。</b>D 在换背景后也只有 17%。</li>
+<li><b>B 没坍缩，为什么只有 56%？</b>亮点的位置只需要 2 个数，防坍缩规则却要求 32 维都有起伏，模型只好把简单的位置信息“折叠”进去。结果潜空间里的远近，和真实的远近对不上，规划就会走错。</li>
+<li><b>为什么 D 是 100%，E 却和 B 一样？</b>我的推测是：D 里的背景已经满足了“每维都要起伏”的要求，位置不必再折叠，猜动作又让它保持平直，所以距离一致性高达 0.99。这一点我没有单独验证。</li></ol>
+<p>为验证第 3 点，我只改 B 组的维度，其他不动。维度从 32 降到 4，到达率随之上升。但降到 2 时很不稳定，三个种子分别是 20%、100%、96%。</p>
+<figure><svg id="g2" viewBox="0 0 740 180" role="img" aria-label="B 组不同潜向量维度的到达率：32 维 56%，8 维 68%，4 维 83%"></svg><figcaption>B 组在不同潜向量维度下的到达率。距离一致性依次为 0.58、0.73、0.82。</figcaption></figure>
+<p>这是玩具实验，只用来理解原理，具体数字不能推广到真实机器人。</p>
+
+<h2 id="s5">5. 自己跑一遍</h2>
+<h3>先跑教程脚本</h3>
+<p>不需要显卡，也不需要安装 LatentLab。</p>
+<pre><code>pip install torch
+python tiny_jepa.py --steps 300 --seeds 1   # 快速看一眼，数字会比上表差
+python tiny_jepa.py --episodes 100          # 按上表的设置完整跑</code></pre>
+<p>脚本约 200 行，建议按 <code>train</code> → <code>checkup</code> → <code>plan</code> 的顺序读。</p>
+<h3>再跑仓库自带的示例</h3>
+<pre><code>git clone https://github.com/WayneJin0918/LatentLab.git
+cd LatentLab
+python -m venv .venv &amp;&amp; source .venv/bin/activate
+pip install -e ".[dev]"
+latentbench --tiers --leaderboard
+python examples/01_compare_when_to_use_jepa.py --quick</code></pre>
+<p>我在 CPU 上跑了 6 个示例，全部正常结束。但要知道，<code>--quick</code> <b>只检查代码能不能跑通</b>：示例 01 的快速模式只训练 12 步，JEPA 成功率是 0%，这很正常。去掉 <code>--quick</code> 会训练 2,400 步，最好用显卡。</p>
+
+<h2 id="s6">6. 仓库代码怎么读</h2>
+<p>代码和文档共 5 万多行，不用通读。大部分是一次性的实验脚本，核心只有几处：</p>
+<div class="scroll"><table><tr><th>顺序</th><th>位置</th><th>看什么</th></tr>
+<tr><td>1</td><td><code>latentlab/models/micro_jepa.py:145</code></td><td>最完整的小模型。先看 <code>predict_next</code>，再看 <code>compute_loss</code>（277 行）</td></tr>
+<tr><td>2</td><td><code>latentlab/models/jepa_ecosystem.py:72</code></td><td><code>CollapseGuard</code>，坍缩体检</td></tr>
+<tr><td>3</td><td><code>latentlab/models/continuous_jepa.py:27</code></td><td>SIGReg 的实现，约 20 行</td></tr>
+<tr><td>4</td><td><code>latentlab/models/jepa_ecosystem.py:476</code></td><td>带 HA-CALI 的模型。<code>plan_cem</code> 在 756 行</td></tr>
+<tr><td>5</td><td><code>latentlab/models/anti_collapse_zoo.py</code></td><td>15 种防坍缩方法的对照实现</td></tr></table></div>
+<p>其余目录：<code>envs/</code> 是各种小游戏和仿真环境，<code>benchmarks/</code> 是实验结果 JSON，<code>scripts/repro/</code> 是复现脚本，<code>infra/</code> 是大规模训练的参考模块，大模型部分仍是蓝图。</p>
+<h3>把教程和仓库对上</h3>
+<div class="scroll"><table><tr><th>你已经懂的</th><th>micro_jepa.py 里的名字</th><th class="n">权重</th></tr>
+<tr><td>预测下一刻的潜向量</td><td><code>loss_jepa</code>，连续预测两步</td><td class="n">2.0</td></tr>
+<tr><td>防坍缩</td><td><code>loss_var</code>、<code>loss_cov</code></td><td class="n">0.25、0.04</td></tr>
+<tr><td>猜动作</td><td><code>loss_idm</code></td><td class="n">0.5</td></tr>
+<tr><td>预测的变化方向要对，不能照抄上一帧</td><td><code>loss_dcos</code></td><td class="n">0.35</td></tr>
+<tr><td>真动作要比假动作预测得更准</td><td><code>loss_cf</code></td><td class="n">0.35</td></tr>
+<tr><td>模仿专家、估计奖励和价值</td><td><code>loss_pol</code>、<code>loss_rew</code>、<code>loss_val</code></td><td class="n">0.8、0.3、0.5</td></tr>
+<tr><td>把潜向量画回图片给人看</td><td><code>loss_probe</code>，不影响编码器</td><td class="n">1.0</td></tr></table></div>
+<details><summary>常见名词速查</summary><div class="scroll"><table>
+<tr><td>SFT</td><td>用示范数据做监督训练</td></tr><tr><td>RL</td><td>强化学习，靠奖励试错</td></tr><tr><td>想象 RL</td><td>在世界模型里试错，不碰真实环境</td></tr>
+<tr><td>KL 锚定</td><td>限制新策略别离原策略太远，防止它钻世界模型的漏洞</td></tr><tr><td>OOD</td><td>测试条件和训练时不同，比如换了光照</td></tr>
+<tr><td>SR</td><td>成功率</td></tr><tr><td>Seed</td><td>随机种子。换几个种子重跑，看结果是不是靠运气</td></tr><tr><td>DiT</td><td>扩散模型常用的 Transformer 结构，这里作为对手</td></tr><tr><td>VLM</td><td>能看图的语言模型</td></tr><tr><td>GRU</td><td>带记忆的小网络，画面被遮挡时有用</td></tr><tr><td>stop-gradient / detach</td><td>让某项损失不影响前面的网络</td></tr></table></div></details>
+
+<h2 id="s7">7. 排行榜怎么看</h2>
+<p>机器人榜有 10 个仿真任务，5 易 5 难，总分 = 0.45 × 简单 + 0.55 × 困难。以下数字来自仓库，我没有复现，因为需要 MuJoCo 仿真和大量显卡时间。</p>
+<div class="scroll"><table><tr><th>方法</th><th>特点</th><th class="n">总成功率</th></tr>
+<tr><td>JAM-Small</td><td>预训练视觉模型，再微调</td><td class="n">68.6%</td></tr><tr><td>LeWAM + MPC</td><td>JEPA 加动作生成，专为机器人设计</td><td class="n">45.2%</td></tr><tr><td>Flow-Diffusion</td><td>不用 JEPA 的基线</td><td class="n">43.9%</td></tr><tr><td>DINO-WM</td><td>冻结的预训练视觉模型</td><td class="n">40.3%</td></tr><tr><td>LeWM</td><td>从零训练的 JEPA</td><td class="n">34.8%</td></tr><tr><td>LatentLab 自己的模型</td><td>从零训练，HA-CALI + GRU</td><td class="n">25.4%</td></tr></table></div>
+<p>我的读法：</p>
+<ul><li><b>JEPA 不是稳赢。</b>不用 JEPA 的基线排第三，和第二名只差 1.3 分。</li><li><b>作者自己的模型在这个榜上不强。</b>作者照实列了出来，这是好事。它的价值更多在工具和对照实验。</li>
+<li><b>第一名的优势不能全算给 JEPA。</b>它用了预训练视觉模型，而且每步用 64 个片段训练，和从零训练的方法起点不同。</li>
+<li><b>别混着比两张榜。</b>README 里 JEPA 拿 75.1 分的是另一张跨领域总榜，那是把速度、效率等一起算进去的综合分；同一行的成功率是 38.2%。</li></ul>
+
+<h2 id="s8">8. 我读代码时发现的问题</h2>
+<h3>示例 06 的体检结果不可信</h3>
+<p>运行 <code>06_anti_collapse_zoo_playground.py</code>，所有参与训练的方法都会显示标准差 0、坍缩 100%。这不是方法的问题：体检用的 <code>x0</code> 整批 16 张图完全一样，任何编码器算出来的差异都只能是 0。我用一个随机的编码器验证过，也是 0。</p>
+<p>把第 75 行传入的 <code>x0, x1</code> 对调后，VICReg 变为 0.37，SIGReg 变为 0.35，无防护组仍接近 0（0.0006），符合预期。不过它只训练 35 步，也不适合拿来给方法排名。</p>
+<h3>命令行显示的是旧榜</h3>
+<p><code>latentbench --leaderboard --track robo</code> 读的是 v18 的数据，README 展示的是 v20 和 v21。任务不同，数字也对不上，请以 README 为准。</p>
+<h3>示例 00 用的是随机数据</h3>
+<p>它的输入是随机数，模型也没训练过，所以只能用来测速度。它打印的 <code>healthy=True</code> 检查的是随机数，不代表模型健康。</p>
+<h3>HA-CALI 的单独贡献还不确定</h3>
+<p>README 说它带来 3.1 到 4.2 分的提升，但那几组的标准差是 2.6 到 9.2 分，而且只有 3 个种子。单个任务的波动更大，比如 Chromium 任务三个种子分别是 62.5、0、62.5。只能说“可能有帮助”。</p>
+
+<h2 id="s9">9. 接下来怎么学</h2>
+<ol><li><b>改教程脚本。</b>把 <code>anti_collapse</code> 里的协方差项去掉，或把 IDM 权重从 5 改成 0.5，先猜结果再跑。</li>
+<li><b>读 <code>micro_jepa.py</code> 的 <code>compute_loss</code>。</b>对照第 6 节的表，逐项找到代码。</li>
+<li><b>完整跑示例 01。</b>比较传统方法和 JEPA 在有无干扰物时的表现。</li>
+<li><b>修好示例 06。</b>问题清楚，改动也小，很适合当作第一次给开源项目提的 PR。</li>
+<li><b>读论文。</b>先看 I-JEPA 理解基本想法，再看 DINO-WM 理解怎么用来规划，最后看 LeWM 和 LeJEPA 里的 SIGReg。</li></ol>
+<h3>检查自己懂了没有</h3>
+<details><summary>损失降到接近 0，模型就训练好了吗？</summary><p>不一定，可能是坍缩。要同时看潜向量的标准差，最好再看实际任务的成功率。</p></details>
+<details><summary>标准差正常，就能放心用了吗？</summary><p>也不一定。起伏可能来自背景（C 组），也可能潜空间的远近和真实远近对不上（B 组）。</p></details>
+<details><summary>什么时候不该用 JEPA？</summary><p>场景简单、规则已知的时候。示例 01 快速模式只测 4 局，画面干净时传统方法无需训练就成功 3 局，每步不到 3 毫秒；加入同色干扰物后则是 0 局。后一种情况才值得考虑学习类方法。</p></details>
+</main><script>
+function bars(id,d,lx){const s=document.getElementById(id),N='http://www.w3.org/2000/svg',W=740-lx-60;let h='';
+d.forEach(([n,v,t],i)=>{const y=8+i*50,w=v/100*W;h+=`<text x="0" y="${y+21}">${n}</text><path class="b" d="M${lx} ${y+4}h${w-4}a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4h${4-w}z"><title>${n}：${t}</title></path><text x="${lx+w+8}" y="${y+21}">${Math.round(v)}%</text>`});
+h+=`<line x1="${lx}" x2="${lx}" y1="4" y2="${8+d.length*50-14}" stroke="var(--line)"/>`;s.innerHTML=h}
+bars('g1',[['A 只有预测损失',19.33,'三个种子 7%、11%、40%'],['B 加防坍缩',55.67,'三个种子 63%、54%、50%'],['C 同 B，有背景',52,'三个种子 48%、46%、62%'],['D 同 C，加猜动作',100,'三个种子都是 100%'],['E 同 B，加猜动作',55.67,'三个种子 58%、53%、56%']],160);
+bars('g2',[['32 维',55.67,'63%、54%、50%'],['8 维',68.33,'69%、69%、67%'],['4 维',83,'86%、82%、81%']],160);
+const c=document.getElementById('c'),x=c.getContext('2d'),S=440,H=5,K=60,E=8;let p,g,mu,sd,P,R,steps;
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),rn=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(6.283*Math.random()),D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const mv=(q,a)=>[cl(q[0]+.12*a[0],.05,.95),cl(q[1]+.12*a[1],.05,.95)];
+function clear(){mu=Array.from({length:H},()=>[0,0]);sd=mu.map(()=>[.8,.8]);P=[];R=0}
+function think(){P=[];for(let k=0;k<K;k++){const a=mu.map((m,t)=>[0,1].map(d=>cl(m[d]+sd[t][d]*rn(),-1,1)));let q=p,path=[p],cost=0;for(const u of a){q=mv(q,u);path.push(q);cost+=D(q,g)**2}P.push({a,path,cost})}
+P.sort((a,b)=>a.cost-b.cost);const e=P.slice(0,E);mu=mu.map((_,t)=>[0,1].map(d=>e.reduce((s,r)=>s+r.a[t][d],0)/E));sd=sd.map((_,t)=>[0,1].map(d=>Math.sqrt(e.reduce((s,r)=>s+(r.a[t][d]-mu[t][d])**2,0)/E)+.04));R++;draw()}
+function draw(){const v=n=>getComputedStyle(document.documentElement).getPropertyValue(n);x.clearRect(0,0,S,S);
+[...P].reverse().forEach((r,i)=>{const b=i>=K-E;x.strokeStyle=v(b?'--bar':'--mute');x.globalAlpha=b?.9:.25;x.lineWidth=b?2:1;x.beginPath();r.path.forEach((q,j)=>x[j?'lineTo':'moveTo'](q[0]*S,q[1]*S));x.stroke()});x.globalAlpha=1;
+x.fillStyle=v('--ink');x.beginPath();x.arc(p[0]*S,p[1]*S,9,0,7);x.fill();x.strokeStyle=v('--ink');x.lineWidth=2;x.beginPath();x.arc(g[0]*S,g[1]*S,13,0,7);x.stroke();x.font='14px system-ui';x.fillText('现在',p[0]*S+13,p[1]*S-9);x.fillText('目标',g[0]*S+17,g[1]*S+5);
+document.getElementById('st').textContent=D(p,g)<.06?`到了，一共走了 ${steps} 步。`:R?`想了 ${R} 轮。再想几轮，路线会越来越集中。`:`已走 ${steps} 步。先点“再想一轮”。`}
+function reset(){p=[.15,.82];g=[.8,.2];steps=0;clear();draw()}
+document.getElementById('think').onclick=think;document.getElementById('rs').onclick=reset;document.getElementById('go').onclick=()=>{if(!R)for(let i=0;i<4;i++)think();p=mv(p,mu[0]);steps++;clear();draw()};
+c.onclick=e=>{const r=c.getBoundingClientRect();g=[cl((e.clientX-r.left)/r.width,.05,.95),cl((e.clientY-r.top)/r.height,.05,.95)];clear();draw()};reset();
+</script></body></html>
